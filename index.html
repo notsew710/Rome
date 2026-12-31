@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ROME REBORN — The Colosseum, 80 AD</title>
+<meta name="description" content="Walk into the Colosseum as it may have appeared at its opening in 80 AD. An interactive historical experience.">
+<style>
+:root{--gold:#d8b46b;--ink:#11100e;--paper:#eee4d0;--muted:#b9ad99}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#16130f;color:var(--paper);font-family:Georgia,'Times New Roman',serif}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+.vignette{position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(8,7,6,.75),transparent 55%),linear-gradient(0deg,rgba(8,7,6,.68),transparent 45%),radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.4));}
+.topbar{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:24px 34px;z-index:3}
+.brand{font-size:13px;letter-spacing:.28em;color:#f1d59c}.brand span{display:block;font:10px Arial,sans-serif;letter-spacing:.22em;color:#c4b59b;margin-top:6px}
+.pill{border:1px solid rgba(230,205,159,.5);padding:9px 14px;font:10px Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#f2dfb9;background:rgba(20,16,12,.35)}
+.hero{position:fixed;z-index:2;left:8vw;top:50%;transform:translateY(-46%);max-width:610px;pointer-events:none}
+.eyebrow{font:11px Arial,sans-serif;letter-spacing:.32em;color:var(--gold);text-transform:uppercase}
+h1{font-size:clamp(48px,8vw,104px);line-height:.88;font-weight:normal;letter-spacing:-.045em;margin:22px 0}
+h1 em{font-weight:normal;color:#d6b77d}
+.intro{font-size:clamp(15px,1.5vw,19px);line-height:1.6;color:#ded2bd;max-width:440px}
+.actions{display:flex;gap:12px;margin-top:30px;pointer-events:auto;flex-wrap:wrap}
+button{cursor:pointer;border:1px solid var(--gold);padding:15px 20px;background:var(--gold);color:#1a140d;font:11px Arial,sans-serif;letter-spacing:.17em;text-transform:uppercase}
+button.secondary{background:rgba(20,16,12,.4);color:#f0dfbd;border-color:rgba(240,220,180,.55)}
+.hud{position:fixed;z-index:4;left:50%;bottom:24px;transform:translateX(-50%);display:none;align-items:center;gap:16px;padding:12px 18px;background:rgba(15,12,9,.68);border:1px solid rgba(220,190,135,.35);font:11px Arial,sans-serif;letter-spacing:.12em;color:#f1dfbd;white-space:nowrap}
+.hud kbd{border:1px solid #9c855d;padding:3px 6px;color:white}
+.crosshair{display:none;position:fixed;z-index:4;left:50%;top:50%;width:8px;height:8px;border:1px solid rgba(255,239,204,.85);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+.info{position:fixed;z-index:5;right:28px;bottom:28px;width:min(330px,calc(100vw - 40px));padding:20px 22px;background:rgba(18,14,10,.84);border:1px solid rgba(216,180,107,.4);display:none}
+.info small{font:10px Arial,sans-serif;letter-spacing:.2em;color:var(--gold)}.info h2{font-size:24px;font-weight:normal;margin:10px 0}.info p{font:13px/1.6 Arial,sans-serif;color:#d2c5b0;margin:0}
+.tip{position:fixed;z-index:2;right:32px;top:50%;transform:translateY(-50%);font:10px/1.8 Arial,sans-serif;letter-spacing:.15em;color:rgba(245,226,191,.7);writing-mode:vertical-rl}
+.footer{position:fixed;bottom:24px;left:34px;z-index:2;font:9px Arial,sans-serif;letter-spacing:.18em;color:rgba(236,218,185,.6)}
+#loading{position:fixed;inset:0;z-index:10;background:#17130f;display:grid;place-items:center;font:11px Arial,sans-serif;letter-spacing:.22em;color:var(--gold);transition:opacity .8s}
+@media(max-width:650px){.topbar{padding:18px}.hero{left:7vw;right:7vw}.tip{display:none}.footer{left:18px;bottom:15px}.hud{bottom:12px;font-size:9px;gap:8px}.info{right:12px;bottom:62px}}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas><div class="vignette"></div>
+<div id="loading">PREPARING YOUR JOURNEY INTO ROME…</div>
+<header class="topbar"><div class="brand">ROMA<span>AN IMMERSIVE HISTORICAL JOURNEY</span></div><div class="pill">80 AD · FLAVIAN AMPHITHEATRE</div></header>
+<main class="hero" id="hero">
+<div class="eyebrow">Rome · The reign of Titus</div>
+<h1>THE<br><em>COLOSSEUM</em></h1>
+<p class="intro">Stand before the greatest amphitheatre of the Roman world. The year is 80 AD. The stone is new, the city is alive, and the Colosseum is opening its gates.</p>
+<div class="actions"><button id="enter">Enter the Colosseum</button><button class="secondary" id="learn">A brief history</button></div>
+</main>
+<div class="tip">A LIVING RECONSTRUCTION · 80 AD</div>
+<div class="footer">HISTORICAL RECONSTRUCTION · SOME DETAILS ARE INTERPRETIVE</div>
+<div class="hud" id="hud"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span><span>MOUSE LOOK</span><span>ESC EXIT</span></div>
+<div class="crosshair" id="crosshair"></div>
+<aside class="info" id="info"><small>HISTORICAL NOTE</small><h2 id="infoTitle">The Flavian Amphitheatre</h2><p id="infoText">Construction began under Emperor Vespasian and the amphitheatre was inaugurated under Titus in 80 AD.</p></aside>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const canvas=document.querySelector('#scene');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb8a18a);scene.fog=new THREE.Fog(0xb8a18a,65,190);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,400);camera.position.set(0,2.2,42);
+scene.add(new THREE.HemisphereLight(0xffe5c0,0x544338,2.0));
+const sun=new THREE.DirectionalLight(0xffd29a,3.2);sun.position.set(-35,55,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;scene.add(sun);
+const stone=new THREE.MeshStandardMaterial({color:0xb9a184,roughness:.93}),lightStone=new THREE.MeshStandardMaterial({color:0xd0b99a,roughness:.9}),darkStone=new THREE.MeshStandardMaterial({color:0x77624d,roughness:1}),groundMat=new THREE.MeshStandardMaterial({color:0x9b8062,roughness:1});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+function box(w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+function cylinder(rt,rb,h,mat,x,y,z,seg=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+// Distant Roman skyline
+for(let i=0;i<34;i++){let a=(i/34)*Math.PI*2,r=105+Math.sin(i*4)*12,x=Math.cos(a)*r,z=Math.sin(a)*r;let h=8+(i*17%17);box(8,h,7,new THREE.MeshStandardMaterial({color:i%3?0x9b8068:0x826b56}),x,h/2-0.1,z)}
+// Colosseum elliptical shell, tiered arcades and upper wall
+const outerR=34,innerR=22,segments=112;
+for(let tier=0;tier<4;tier++){
+ const y=tier*7.1, radius=outerR-tier*.55;
+ for(let i=0;i<segments;i++){
+  const a=i/segments*Math.PI*2, x=Math.cos(a)*radius,z=Math.sin(a)*radius;
+  const width=2.05, depth=2.0;
+  // piers with repeated arch openings
+  box(width,7.0,depth, tier===3?lightStone:stone,x,y+3.5,z);
+  const archMat=darkStone;
+  // arch impression above opening, built as curved voussoir blocks
+  const inner=radius-1.05;
+  for(let k=0;k<9;k++){let t=Math.PI*k/8;let ax=Math.cos(a)*radius+Math.cos(a+0.02)*0;let tang=a+(i/segments)*0;let px=Math.cos(a)*radius+Math.cos(a+Math.PI/2)*Math.cos(t)*1.05;let pz=Math.sin(a)*radius+Math.sin(a+Math.PI/2)*Math.cos(t)*1.05;let arch=box(.48,.48,.55,lightStone,px,y+4.0+Math.sin(t)*2.0,pz);arch.rotation.y=a+Math.PI/2;}
+ }
+ // broad horizontal cornice ring approximated by blocks
+ for(let i=0;i<segments;i++){let a=i/segments*Math.PI*2;box(2.2,.55,2.5,lightStone,Math.cos(a)*radius,y+7.0,Math.sin(a)*radius)}
+}
+// Arena floor and elliptical podium
+const arena=new THREE.Mesh(new THREE.CylinderGeometry(19.4,19.4,1.1,96),new THREE.MeshStandardMaterial({color:0x927454,roughness:1}));arena.position.y=.25;arena.receiveShadow=true;scene.add(arena);
+const podium=new THREE.Mesh(new THREE.CylinderGeometry(21.5,22.2,3.0,96),stone);podium.position.y=1.6;scene.add(podium);
+// Arena sand markings
+for(let i=0;i<18;i++){let a=i/18*Math.PI*2;let line=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,30),new THREE.MeshStandardMaterial({color:0xbca17b}));line.position.set(Math.cos(a)*0,0.82,Math.sin(a)*0);line.rotation.y=a;scene.add(line)}
+// Interior seating tiers as elliptical stepped bands
+for(let tier=0;tier<9;tier++){const r=21.6+tier*1.15;const tor=new THREE.Mesh(new THREE.TorusGeometry(r,.55,5,128),tier%2?lightStone:stone);tor.scale.set(1,.72,1);tor.rotation.x=Math.PI/2;tor.position.y=3.1+tier*1.0;scene.add(tor)}
+// Outer columns and upper attic details
+for(let i=0;i<72;i++){let a=i/72*Math.PI*2;let r=31.8; cylinder(.38,.48,6.2,lightStone,Math.cos(a)*r,25.7,Math.sin(a)*r,12);cylinder(.72,.72,.5,lightStone,Math.cos(a)*r,29.0,Math.sin(a)*r,12)}
+// Velarium suggestion: radial mast poles
+for(let i=0;i<24;i++){let a=i/24*Math.PI*2;let x=Math.cos(a)*35,z=Math.sin(a)*35;cylinder(.16,.22,9, darkStone,x,34,z,8)}
+// Entry arch approach
+for(let i=-2;i<=2;i++){box(2.8,5.8,2.5,lightStone,i*3.2,2.9,39)}
+// A few people as scale silhouettes, low-detail figures
+const cloth=[0x6d4c3d,0x8b6b4e,0x51463b,0xa48b6b];
+for(let i=0;i<46;i++){let a=Math.random()*Math.PI*2,r=24+Math.random()*8,x=Math.cos(a)*r,z=Math.sin(a)*r;let c=new THREE.MeshStandardMaterial({color:cloth[i%cloth.length]});cylinder(.28,.32,1.15,c,x,.75,z,8);let head=new THREE.Mesh(new THREE.SphereGeometry(.23,10,8),new THREE.MeshStandardMaterial({color:0xb78d6a}));head.position.set(x,1.55,z);scene.add(head)}
+// scattered paving slabs
+for(let i=0;i<90;i++){let x=(Math.random()-.5)*100,z=(Math.random()-.5)*100;let p=box(1+Math.random()*2,.12,1+Math.random()*2,i%2?stone:darkStone,x,.02,z);p.rotation.y=Math.random()*Math.PI}
+// controls
+let playing=false,yaw=0,pitch=0,keys={};const velocity=new THREE.Vector3();
+function start(){playing=true;document.querySelector('#hero').style.display='none';document.querySelector('.tip').style.display='none';document.querySelector('.footer').style.display='none';document.querySelector('#hud').style.display='flex';document.querySelector('#crosshair').style.display='block';canvas.requestPointerLock?.()}
+document.querySelector('#enter').onclick=start;
+document.querySelector('#learn').onclick=()=>{document.querySelector('#info').style.display='block';document.querySelector('#infoTitle').textContent='A monument of the Flavian dynasty';document.querySelector('#infoText').textContent='The amphitheatre was begun under Vespasian and opened by Titus in 80 AD. Its elliptical plan, tiered seating and complex circulation system made it one of the most ambitious public buildings of the Roman world.'};
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&playing){playing=false;document.querySelector('#hero').style.display='block';document.querySelector('#hud').style.display='none';document.querySelector('#crosshair').style.display='none';document.querySelector('.tip').style.display='block';document.querySelector('.footer').style.display='block'}});
+document.addEventListener('mousemove',e=>{if(!playing||!document.pointerLockElement)return;yaw-=e.movementX*.002;pitch-=e.movementY*.002;pitch=Math.max(-1.25,Math.min(1.25,pitch))});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Escape')document.exitPointerLock?.()});document.addEventListener('keyup',e=>keys[e.code]=false);
+function animate(){requestAnimationFrame(animate);if(playing){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;let forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));let right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq())move.normalize().multiplyScalar(.18);camera.position.add(move);camera.position.y=2.2;camera.position.x=Math.max(-45,Math.min(45,camera.position.x));camera.position.z=Math.max(-45,Math.min(45,camera.position.z));}renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+setTimeout(()=>{let l=document.querySelector('#loading');l.style.opacity=0;setTimeout(()=>l.remove(),900)},900);
+</script>
+</body></html>
